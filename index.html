@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今日のコーデAI</title>
+  <meta name="description" content="場所とシーンを選ぶだけで、今日のコーデを自動提案するAIアプリ">
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    /* =====================
+       CSS Custom Properties
+    ===================== */
+    :root {
+      --primary: #6c63ff;
+      --primary-dark: #4f46e5;
+      --primary-light: #ede9fe;
+      --accent: #f59e0b;
+      --accent-light: #fffbeb;
+      --bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --card-bg: #ffffff;
+      --text-main: #1e1b4b;
+      --text-sub: #6b7280;
+      --border: #e5e7eb;
+      --tops-color: #3b82f6;
+      --bottoms-color: #10b981;
+      --shoes-color: #f59e0b;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    }
+
+    /* =====================
+       Base
+    ===================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    /* =====================
+       Main Card
+    ===================== */
+    .app-wrapper {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* ---- Header ---- */
+    .app-header {
+      text-align: center;
+      margin-bottom: 24px;
+      color: white;
+    }
+    .app-header .logo {
+      font-size: 2.2rem;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .app-header .tagline {
+      font-size: 0.95rem;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+
+    /* プロフィールボタン */
+    .profile-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 100px;
+      color: white;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: all 0.2s;
+    }
+    .profile-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ---- Input Card ---- */
+    .input-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-family: 'Noto Sans JP', sans-serif;
+      color: var(--text-main);
+      background: #f9fafb;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .text-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+      background: white;
+    }
+
+    /* シーン選択ボタン */
+    .scene-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .scene-btn {
+      padding: 12px 8px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #f9fafb;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .scene-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+    .scene-btn.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+      box-shadow: 0 4px 12px rgba(108,99,255,0.35);
+      transform: translateY(-1px);
+    }
+    .scene-btn .scene-emoji {
+      display: block;
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    /* 性別選択ボタン */
+    .gender-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .gender-btn {
+      padding: 12px 8px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #f9fafb;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .gender-btn:hover {
+      border-color: #3b82f6;
+      color: #2563eb;
+      background: #eff6ff;
+    }
+    .gender-btn.selected {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: white;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.35);
+      transform: translateY(-1px);
+    }
+    .gender-btn .gender-emoji {
+      display: block;
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    /* 活動量選択ボタン */
+    .activity-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .activity-btn {
+      padding: 10px 6px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #f9fafb;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-align: center;
+      transition: all 0.15s;
+      line-height: 1.3;
+    }
+    .activity-btn:hover {
+      border-color: #10b981;
+      color: #059669;
+      background: #ecfdf5;
+    }
+    .activity-btn.selected {
+      background: #10b981;
+      border-color: #10b981;
+      color: white;
+      box-shadow: 0 4px 12px rgba(16,185,129,0.35);
+      transform: translateY(-1px);
+    }
+    .activity-btn .activity-emoji {
+      display: block;
+      font-size: 1.3rem;
+      margin-bottom: 2px;
+    }
+
+    /* 生成ボタン */
+    .generate-btn {
+      width: 100%;
+      padding: 18px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 100px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-family: 'Noto Sans JP', sans-serif;
+      cursor: pointer;
+      margin-top: 24px;
+      box-shadow: 0 8px 20px rgba(108,99,255,0.4);
+      transition: all 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .generate-btn:hover:not(:disabled) {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(108,99,255,0.45);
+    }
+    .generate-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .generate-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    /* 登録ボタン */
+    .register-btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      background: white;
+      border: 2px solid var(--primary);
+      border-radius: 100px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .register-btn:hover {
+      background: var(--primary-light);
+    }
+
+    /* 服登録モーダル */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-content {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;     /* 追加：画面高さの最大90%までに制限 */
+      overflow-y: auto;     /* 追加：はみ出た場合は縦スクロール可能にする */
+      position: relative;
+      box-shadow: var(--shadow);
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 16px; right: 20px;
+      font-size: 1.5rem;
+      background: none; border: none; cursor: pointer; color: #999;
+    }
+    .modal-title { font-size: 1.3rem; margin-bottom: 20px; color: var(--text-main); font-weight: 800; font-family: 'Outfit', sans-serif;}
+    .reg-options {
+      display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; font-size: 0.9rem;
+    }
+    .reg-options label {
+      display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-main); font-weight: 700;
+    }
+
+    /* 画像プレビュー部 */
+    .preview-box {
+      width: 100%;
+      height: 160px;
+      background: #f1f5f9;
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .ai-btn {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #a855f7, #3b82f6);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-weight: bold;
+      cursor: pointer;
+      display: none; /* 写真がないときは非表示 */
+      transition: opacity 0.2s;
+    }
+    .ai-btn:hover { opacity: 0.85; }
+    .ai-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    /* ---- Result Card ---- */
+    .result-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+      margin-top: 20px;
+      display: none;
+      animation: slideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .result-card.visible {
+      display: block;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* コーデ名バナー */
+    .coord-banner {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .coord-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+    .coord-badge {
+      display: inline-block;
+      margin-top: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 4px 14px;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* アイテムカード */
+    .outfit-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .outfit-item-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #f9fafb;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .item-image-wrap {
+      flex-shrink: 0;
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #e5e7eb;
+    }
+    .item-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .item-info {
+      flex: 1;
+    }
+    .item-category-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+    .tag-tops    { background: #dbeafe; color: var(--tops-color); }
+    .tag-bottoms { background: #d1fae5; color: var(--bottoms-color); }
+    .tag-shoes   { background: #fef3c7; color: var(--shoes-color); }
+
+    .item-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* 理由ボックス */
+    .reason-box {
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: #78350f;
+    }
+    .reason-box .reason-icon {
+      font-size: 1.1rem;
+      margin-right: 6px;
+    }
+
+    /* おすすめ追加アイテム */
+    .recommend-box {
+      margin-top: 16px;
+      padding: 16px;
+      background: #fdf2f8;
+      border: 2px dashed #fbcfe8;
+      border-radius: var(--radius-sm);
+    }
+    .recommend-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #9d174d;
+      margin-bottom: 12px;
+    }
+    .recommend-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .recommend-item img {
+      width: 60px; height: 60px;
+      object-fit: contain;
+      background: white;
+      border-radius: 8px;
+    }
+    .recommend-item div {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* マネキンプレビュー用 */
+    .mannequin-modal-content {
+      background: #f8fafc;
+      text-align: center;
+      max-width: 400px;
+    }
+    .mannequin-stage {
+      position: relative;
+      width: 240px;
+      height: 480px;
+      margin: 0 auto;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+      border: 2px dashed #cbd5e1;
+      overflow: hidden;
+    }
+    .mannequin-body {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 40px;
+      opacity: 0.15; /* うっすらとしたシルエット */
+      z-index: 1;
+    }
+    .m-head { width: 50px; height: 60px; background: #0f172a; border-radius: 50%; margin-bottom: 5px; }
+    .m-torso { width: 100px; height: 140px; background: #0f172a; border-radius: 20px 20px 5px 5px; margin-bottom: 5px;}
+    .m-legs { width: 80px; height: 200px; background: #0f172a; border-radius: 5px 5px 0 0; 
+              clip-path: polygon(0 0, 100% 0, 80% 100%, 60% 100%, 50% 50%, 40% 100%, 20% 100%); }
+
+    .mq-item {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      object-fit: contain;
+      z-index: 10;
+      mix-blend-mode: multiply; /* 白背景を擬似透過させるため */
+    }
+    .mq-tops {
+      top: 90px;
+      width: 180px;
+      height: 180px;
+      z-index: 12;
+    }
+    .mq-bottoms {
+      top: 220px;
+      width: 160px;
+      height: 180px;
+      z-index: 11;
+    }
+    .mq-shoes {
+      top: 380px;
+      width: 120px;
+      height: 100px;
+      z-index: 10;
+    }
+    
+    .btn-mannequin {
+      background: linear-gradient(135deg, #14b8a6, #0ea5e9);
+      margin-top: 12px;
+    }
+    .btn-mannequin:hover {
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+    }
+
+    /* もう一度ボタン */
+    .retry-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      background: #f1f5f9;
+      border: 2px solid var(--border);
+      border-radius: 100px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: 'Noto Sans JP', sans-serif;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .retry-btn:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* スタイル（系統）選択ボタン */
+    .style-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 380px) {
+      .style-buttons { grid-template-columns: repeat(3, 1fr); }
+    }
+    .style-btn {
+      padding: 10px 6px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #f9fafb;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-align: center;
+      transition: all 0.15s;
+      line-height: 1.4;
+    }
+    .style-btn:hover {
+      border-color: #a855f7;
+      color: #7c3aed;
+      background: #f5f3ff;
+    }
+    .style-btn.selected {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      border-color: #7c3aed;
+      color: white;
+      box-shadow: 0 4px 12px rgba(124,58,237,0.35);
+      transform: translateY(-1px);
+    }
+    .style-btn .style-emoji {
+      display: block;
+      font-size: 1.3rem;
+      margin-bottom: 3px;
+    }
+    /* 結果カードのスタイルバッジ */
+    .style-badge {
+      display: inline-block;
+      margin-top: 6px;
+      margin-left: 6px;
+      background: #f5f3ff;
+      color: #7c3aed;
+      padding: 3px 12px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* ---- Loading ---- */
+    .loading-dots {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+    }
+    .loading-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: white;
+      animation: bounce 0.8s infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.30s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
+      30% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ---- Footer ---- */
+    .app-footer {
+      text-align: center;
+      margin-top: 20px;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.78rem;
+    }
+
+    /* =====================
+       Responsive (Mobile)
+    ===================== */
+    @media (max-width: 480px) {
+      body {
+        padding: 0;
+        background: var(--bg);
+      }
+      .app-wrapper {
+        min-height: 100vh;
+      }
+      .app-header {
+        margin-top: 24px;
+        margin-bottom: 20px;
+      }
+      .app-header .logo {
+        font-size: 1.7rem;
+      }
+      .input-card, .result-card {
+        padding: 24px 20px;
+        border-radius: 24px 24px 0 0;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+        margin-bottom: 0;
+      }
+      .result-card {
+        border-radius: 24px;
+        margin: 16px 8px 16px 8px;
+        width:calc(100% - 16px);
+      }
+      .form-group {
+        margin-bottom: 20px;
+      }
+      /* シーン・性別ボタンはそのまま2-3列でOK */
+      .scene-buttons, .gender-buttons {
+        gap: 8px;
+      }
+      .scene-btn, .gender-btn {
+        padding: 12px 6px;
+        font-size: 0.85rem;
+      }
+      
+      /* 活動量ボタンは縦並びリストにするか、横長で押しやすくする */
+      .activity-buttons {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .activity-btn {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 12px 16px;
+        font-size: 0.95rem;
+        text-align: left;
+      }
+      .activity-btn br { display: none; } /* 改行を無効化して1行に */
+      .activity-btn .activity-emoji {
+        margin-bottom: 0;
+        margin-right: 12px;
+        font-size: 1.4rem;
+      }
+
+      /* 系統ボタンは折り返し(Wrap)にして柔軟に */
+      .style-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .style-btn {
+        flex: 1 1 calc(33.333% - 8px);
+        padding: 10px 4px;
+        font-size: 0.8rem;
+      }
+      
+      .generate-btn, .retry-btn, .btn-mannequin, .register-btn, .profile-btn {
+        padding: 16px 12px;
+        font-size: 1rem;
+      }
+      
+      .outfit-item-card {
+        padding: 12px;
+        gap: 14px;
+      }
+      .item-image-wrap {
+        width: 70px;
+        height: 70px;
+      }
+      .item-name {
+        font-size: 0.95rem;
+      }
+
+      /* モーダル全体のスマホ最適化 */
+      .modal-overlay {
+        padding: 10px;
+        align-items: flex-end; /* 下から出すアプリ風 */
+      }
+      .modal-content {
+        padding: 24px 20px;
+        max-height: 90vh;
+        width: 100%;
+        border-radius: 24px;
+        margin-bottom: 10px;
+      }
+      
+      /* マネキンをスマホ画面に収めるための大幅縮小 */
+      .mannequin-modal-content {
+        padding-bottom: 20px;
+      }
+      .mannequin-stage {
+        transform: scale(0.7);
+        transform-origin: top center;
+        margin-bottom: -140px; /* スケールで浮いた隙間を詰める */
+      }
+      .mannequin-body {
+        padding-top: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper" style="position: relative;">
+
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="logo">👗 今日のコーデAI</div>
+      <div class="tagline">場所とシーンを選ぶだけ — 今日の服、即決定！</div>
+      <button id="openProfileModalBtn" class="profile-btn">👤 プロフィール設定</button>
+    </header>
+
+    <!-- 入力カード -->
+    <div class="input-card">
+
+      <!-- 場所 -->
+      <div class="form-group">
+        <label class="input-label" for="locationInput">📍 今日どこへ行く？</label>
+        <input
+          type="text"
+          id="locationInput"
+          class="text-input"
+          placeholder="例：大阪、渋谷、近所…"
+          maxlength="30"
+        >
+      </div>
+
+      <!-- シーン -->
+      <div class="form-group">
+        <label class="input-label">🎭 シーンを選んでください</label>
+        <div class="scene-buttons" role="group" aria-label="シーン選択">
+          <button class="scene-btn" data-scene="work" id="sceneWork">
+            <span class="scene-emoji">💼</span>仕事
+          </button>
+          <button class="scene-btn" data-scene="casual" id="sceneCasual">
+            <span class="scene-emoji">☀️</span>休日
+          </button>
+          <button class="scene-btn" data-scene="date" id="sceneDate">
+            <span class="scene-emoji">💕</span>デート
+          </button>
+        </div>
+      </div>
+
+      <!-- 性別 -->
+      <div class="form-group">
+        <label class="input-label">🧑 性別を選んでください</label>
+        <div class="gender-buttons" role="group" aria-label="性別選択">
+          <button class="gender-btn selected" data-gender="all" id="genderAll">
+            <span class="gender-emoji">🧑</span>指定なし
+          </button>
+          <button class="gender-btn" data-gender="mens" id="genderMens">
+            <span class="gender-emoji">👨</span>メンズ
+          </button>
+          <button class="gender-btn" data-gender="womens" id="genderWomens">
+            <span class="gender-emoji">👩</span>レディース
+          </button>
+        </div>
+      </div>
+
+      <!-- 活動量 -->
+      <div class="form-group">
+        <label class="input-label">🏃 動きやすさ・活動量</label>
+        <div class="activity-buttons" role="group" aria-label="活動量選択">
+          <button class="activity-btn" data-activity="sedentary" id="activitySedentary">
+            <span class="activity-emoji">🪑</span>あまり動かない<br>(体感寒め)
+          </button>
+          <button class="activity-btn selected" data-activity="normal" id="activityNormal">
+            <span class="activity-emoji">🚶</span>普通<br>(そのまま)
+          </button>
+          <button class="activity-btn" data-activity="active" id="activityActive">
+            <span class="activity-emoji">🏃</span>よく動く<br>(体感暑め)
+          </button>
+        </div>
+      </div>
+
+      <!-- 服の系統 -->
+      <div class="form-group">
+        <label class="input-label">✨ 服の系統を選んでください</label>
+        <div class="style-buttons" role="group" aria-label="系統選択">
+          <button class="style-btn selected" data-style="all" id="styleAll">
+            <span class="style-emoji">🌈</span>おまかせ
+          </button>
+          <button class="style-btn" data-style="casual" id="styleCasual">
+            <span class="style-emoji">😊</span>カジュアル
+          </button>
+          <button class="style-btn" data-style="clean" id="styleClean">
+            <span class="style-emoji">👔</span>きれいめ
+          </button>
+          <button class="style-btn" data-style="street" id="styleStreet">
+            <span class="style-emoji">🎚️</span>ストリート
+          </button>
+          <button class="style-btn" data-style="natural" id="styleNatural">
+            <span class="style-emoji">🌿</span>ナチュラル
+          </button>
+          <button class="style-btn" data-style="feminine" id="styleFeminine">
+            <span class="style-emoji">🌸</span>フェミニン
+          </button>
+          <button class="style-btn" data-style="sporty" id="styleSporty">
+            <span class="style-emoji">⚡</span>スポーティ
+          </button>
+        </div>
+      </div>
+
+      <!-- 生成ボタン -->
+      <button class="generate-btn" id="generateBtn">
+        ✨ コーデを生成する
+      </button>
+
+      <!-- 自分の服を登録するボタン -->
+      <button class="register-btn" id="openRegisterModalBtn">
+        👗 自分の服を登録する
+      </button>
+    </div>
+
+    <!-- 結果カード -->
+    <div class="result-card" id="resultCard">
+
+      <!-- コーデ名 -->
+      <div class="coord-banner">
+        <div class="coord-name" id="coordName">コーデ名</div>
+        <span class="coord-badge" id="coordBadge">気温情報</span>
+        <span class="style-badge" id="styleBadge">系統</span>
+      </div>
+
+      <!-- 3アイテム -->
+      <div class="outfit-grid">
+        <!-- トップス -->
+        <div class="outfit-item-card">
+          <div class="item-image-wrap">
+            <img id="topsImg" src="" alt="トップス">
+          </div>
+          <div class="item-info">
+            <span class="item-category-tag tag-tops">TOPS</span>
+            <div class="item-name" id="topsText">—</div>
+          </div>
+        </div>
+        <!-- ボトムス -->
+        <div class="outfit-item-card">
+          <div class="item-image-wrap">
+            <img id="bottomsImg" src="" alt="ボトムス">
+          </div>
+          <div class="item-info">
+            <span class="item-category-tag tag-bottoms">BOTTOMS</span>
+            <div class="item-name" id="bottomsText">—</div>
+          </div>
+        </div>
+        <!-- 靴 -->
+        <div class="outfit-item-card">
+          <div class="item-image-wrap">
+            <img id="shoesImg" src="" alt="靴">
+          </div>
+          <div class="item-info">
+            <span class="item-category-tag tag-shoes">SHOES</span>
+            <div class="item-name" id="shoesText">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 理由 -->
+      <div class="reason-box">
+        <span class="reason-icon">💡</span><span id="reasonText">—</span>
+      </div>
+
+      <!-- おすすめ追加アイテム -->
+      <div class="recommend-box" id="recommendBox" style="display: none;">
+        <div class="recommend-title">🛍️ このコーデにプラスするなら…</div>
+        <div class="recommend-item">
+          <img id="recommendImg" src="" alt="おすすめ">
+          <div id="recommendText">アイテム名</div>
+        </div>
+      </div>
+
+      <!-- もう一度ボタン -->
+      <button class="retry-btn" id="retryBtn">🔄 別のコーデを見る</button>
+      
+      <button id="showMannequinBtn" class="generate-btn btn-mannequin">
+        🧍 マネキンに着せてみる
+      </button>
+    </div>
+
+    <!-- フッター -->
+    <footer class="app-footer">© 2025 今日のコーデAI · AITH AI Team</footer>
+  </div>
+
+  <!-- プロフィール設定モーダル -->
+  <div id="profileModal" class="modal-overlay">
+    <div class="modal-content">
+      <button id="closeProfileBtn" class="close-modal">×</button>
+      <h2 class="modal-title">プロフィール設定👤</h2>
+      <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 20px;">
+        身長や年齢に合わせて、より似合うスタイルの服を提案できるようになります。
+      </p>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="input-label" for="profileHeight">📏 身長 (cm)</label>
+        <input type="number" id="profileHeight" class="text-input" placeholder="例： 158" min="100" max="250">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label class="input-label" for="profileDob">🎂 生年月日 (数字8桁)</label>
+        <input type="text" inputmode="numeric" id="profileDob" class="text-input" placeholder="例：19900101" maxlength="8">
+      </div>
+
+      <button id="saveProfileBtn" class="generate-btn" style="padding: 14px; font-size: 1rem;">⬇️ 保存して閉じる</button>
+    </div>
+  </div>
+
+  <!-- マネキン着せ替えモーダル -->
+  <div id="mannequinModal" class="modal-overlay" style="z-index: 2000;">
+    <div class="modal-content mannequin-modal-content">
+      <button id="closeMannequinBtn" class="close-modal" style="z-index: 2010;">×</button>
+      <h2 class="modal-title">🧍 マネキンプレビュー</h2>
+      
+      <div class="mannequin-stage">
+        <!-- マネキンシルエット背景 -->
+        <div class="mannequin-body">
+          <div class="m-head"></div>
+          <div class="m-torso"></div>
+          <div class="m-legs"></div>
+        </div>
+        
+        <!-- 重ねる服の画像 -->
+        <img id="mqTops" class="mq-item mq-tops" src="">
+        <img id="mqBottoms" class="mq-item mq-bottoms" src="">
+        <img id="mqShoes" class="mq-item mq-shoes" src="">
+      </div>
+    </div>
+  </div>
+
+  <!-- 服登録モーダル -->
+  <div id="registerModal" class="modal-overlay">
+    <div class="modal-content">
+      <button id="closeModalBtn" class="close-modal">×</button>
+      <h2 class="modal-title">自分の服を登録👗</h2>
+      
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="input-label">📸 服の写真（任意）</label>
+        <input type="file" id="regFileInput" accept="image/*" style="font-size: 0.85rem; width: 100%;">
+        <div class="preview-box" id="regPreviewBox">
+          <span style="color: #94a3b8; font-size: 0.85rem;">画像を選択するとここに表示されます</span>
+        </div>
+        <button id="aiAnalyzeBtn" class="ai-btn" type="button">✨ AIでカテゴリ等を自動判定</button>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="input-label">📝 服の名前（特徴も）</label>
+        <input type="text" id="regName" class="text-input" placeholder="例：お気に入り白Tシャツ" maxlength="30">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="input-label">📂 カテゴリ</label>
+        <div class="reg-options" id="regCategory">
+          <label><input type="radio" name="regCat" value="tops" checked> トップス</label>
+          <label><input type="radio" name="regCat" value="bottoms"> ボトムス</label>
+          <label><input type="radio" name="regCat" value="shoes"> シューズ</label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="input-label">🌡 対応シーズン (複数可)</label>
+        <div class="reg-options">
+          <label><input type="checkbox" name="regSeason" value="hot" checked> ☀️夏日(25℃〜)</label>
+          <label><input type="checkbox" name="regSeason" value="mild"> 🍃快適(15〜24℃)</label>
+          <label><input type="checkbox" name="regSeason" value="cold"> ❄️寒い(〜14℃)</label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="input-label">🎭 おすすめシーン (複数可)</label>
+        <div class="reg-options">
+          <label><input type="checkbox" name="regScene" value="casual" checked> ☀️休日(おでかけ)</label>
+          <label><input type="checkbox" name="regScene" value="work"> 💼仕事</label>
+          <label><input type="checkbox" name="regScene" value="date"> 💕デート</label>
+        </div>
+      </div>
+      
+      <button id="submitRegisterBtn" class="generate-btn" style="margin-top:20px; padding: 14px; font-size: 1rem;">⬇️ 登録して保存</button>
+    </div>
+  </div>
+
+  <canvas id="resizeCanvas" style="display: none;"></canvas>
+
+  <script src="script.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js");
+    }
+  </script>
+</body>
+</html>
